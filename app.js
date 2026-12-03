@@ -663,57 +663,53 @@ let lastCloudState = "";
 let lastEffectState = "";
 
 function updateClouds(forecastText, windSpeedMph) {
-    const cloudContainer = document.getElementById('cloud-layer');
-    if (!cloudContainer) return;
-
-    // 1. Skip rebuild if forecast and wind haven't meaningfully changed
-    const currentCloudState = `${forecastText}-${Math.round(windSpeedMph || 5)}`;
-    if (currentCloudState === lastCloudState && cloudContainer.children.length > 0) {
-        return; 
-    }
-    lastCloudState = currentCloudState;
-
-    // ... keep the rest of your existing updateClouds code below this ...
     const container = document.getElementById('clouds-container');
     if (!container) return;
-    
-    container.innerHTML = ''; 
-    
+
+    const text = (forecastText || "").toLowerCase();
+    container.innerHTML = '';
+
     let cloudCount = 0;
     let baseOpacity = 0.8;
     let isOvercast = false;
 
-    // Heavily increased cloud density limits
     if (text.includes("clear") || text.includes("sunny")) cloudCount = 0;
     else if (text.includes("mostly clear") || text.includes("mostly sunny")) { cloudCount = 3; baseOpacity = 0.8; }
-    else if (text.includes("partly")) { cloudCount = 6; baseOpacity = 0.8; }
-    else if (text.includes("mostly cloudy")) { cloudCount = 15; baseOpacity = 0.9; isOvercast = true; }
-    else if (text.includes("cloudy") || text.includes("overcast") || text.includes("fog")) { cloudCount = 20; baseOpacity = 1; isOvercast = true; }
-    else if (text.includes("rain") || text.includes("snow") || text.includes("storm")) { cloudCount = 25; baseOpacity = 1; isOvercast = true; }
+    else if (text.includes("partly")) { cloudCount = 5; baseOpacity = 0.8; }
+    else if (text.includes("mostly cloudy")) { cloudCount = 9; baseOpacity = 0.9; isOvercast = true; }
+    else if (text.includes("cloudy") || text.includes("overcast") || text.includes("fog")) { cloudCount = 12; baseOpacity = 1; isOvercast = true; }
+    else if (text.includes("rain") || text.includes("snow") || text.includes("storm")) { cloudCount = 14; baseOpacity = 1; isOvercast = true; }
 
     if (text.includes("fog")) document.body.classList.add('fog');
     else document.body.classList.remove('fog');
 
-    const safeWind = Math.max(windSpeedMph || 5, 1); 
-    const baseDuration = Math.max((1500 / safeWind), 20); 
+    const safeWind = Math.max(windSpeedMph || 5, 1);
+    const baseDuration = Math.max((1500 / safeWind), 20);
+    const fragment = document.createDocumentFragment();
 
-    // 1. Overcast canopy (Now uses 4 staggered layers for dense coverage)
+    // 1. Overcast canopy (4 staggered layers instead of 10)
     if (isOvercast) {
-        for (let j = 0; j < 10; j++) {
+        const canopyLayers = 4;
+        for (let j = 0; j < canopyLayers; j++) {
             const wrapper = document.createElement('div');
             wrapper.className = 'cloud-wrapper';
-            wrapper.style.width = '150vw'; 
-            wrapper.style.height = '65vh'; 
-            wrapper.style.top = `${-40 + (j * 3)}vh`; // Stagger vertically
-            wrapper.style.animationDuration = `${baseDuration * (2.5 + j * 0.2)}s, ${baseDuration * (2.5 + j * 0.2)}s`; 
-            wrapper.style.animationDelay = `${j * -100}s, ${j * -100}s`; // Spread out evenly
+
+            const canopyDuration = baseDuration * (2.5 + j * 0.2);
+            // Spread evenly across the full cycle so coverage is instant
+            const canopyDelay = -(canopyDuration / canopyLayers) * j;
+
+            wrapper.style.width = '150vw';
+            wrapper.style.height = '65vh';
+            wrapper.style.top = `${-35 + (j * 6)}vh`;
+            wrapper.style.animationDuration = `${canopyDuration}s, ${canopyDuration}s`;
+            wrapper.style.animationDelay = `${canopyDelay}s, ${canopyDelay}s`;
             wrapper.style.setProperty('--cloud-opacity', baseOpacity);
-            
+
             const img = document.createElement('div');
             img.className = 'cloud-image';
-            
+
             wrapper.appendChild(img);
-            container.appendChild(wrapper);
+            fragment.appendChild(wrapper);
         }
     }
 
@@ -721,12 +717,13 @@ function updateClouds(forecastText, windSpeedMph) {
     for (let i = 0; i < cloudCount; i++) {
         const wrapper = document.createElement('div');
         wrapper.className = 'cloud-wrapper';
-        
-        const scaleX = (Math.random() * 1.5) + 0.8; 
-        const scaleY = (Math.random() * 0.8) + 0.5; 
-        const topPos = Math.random() * (isOvercast ? 40 : 60); // Let them drop lower into the sky
-        const delay = Math.random() * -200; // Better initial distribution
-        const finalDuration = baseDuration * (1 / scaleX); 
+
+        const scaleX = (Math.random() * 1.5) + 0.8;
+        const scaleY = (Math.random() * 0.8) + 0.5;
+        const topPos = Math.random() * (isOvercast ? 40 : 60);
+        const finalDuration = baseDuration * (1 / scaleX);
+        // Proportional negative delay places clouds across the sky immediately
+        const delay = -(Math.random() * finalDuration);
 
         wrapper.style.width = `${250 * scaleX}px`;
         wrapper.style.height = `${150 * scaleY}px`;
@@ -734,14 +731,16 @@ function updateClouds(forecastText, windSpeedMph) {
         wrapper.style.animationDuration = `${finalDuration}s, ${finalDuration}s`;
         wrapper.style.animationDelay = `${delay}s, ${delay}s`;
         wrapper.style.setProperty('--cloud-opacity', baseOpacity);
-        
+
         const img = document.createElement('div');
         img.className = 'cloud-image';
-        img.style.transform = `scaleX(${Math.random() > 0.5 ? 1 : -1})`; 
-        
+        img.style.transform = `scaleX(${Math.random() > 0.5 ? 1 : -1})`;
+
         wrapper.appendChild(img);
-        container.appendChild(wrapper);
+        fragment.appendChild(wrapper);
     }
+
+    container.appendChild(fragment);
 }
 
 // ---------------------------------------------------- 
