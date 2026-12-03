@@ -659,15 +659,21 @@ function getMoonGraphic(phaseText) {
 // ---------------------------------------------------- 
 // Engine 1: Image-Based Cloud Spawner
 // ---------------------------------------------------- 
-let lastCloudForecast = null; // NEW: Tracks the current cloud state
+let lastCloudState = "";
+let lastEffectState = "";
 
 function updateClouds(forecastText, windSpeedMph) {
-    const text = (forecastText || "").toLowerCase();
-    
-    // NEW: If the weather hasn't changed, exit immediately without clearing the sky
-    if (text === lastCloudForecast) return;
-    lastCloudForecast = text;
+    const cloudContainer = document.getElementById('cloud-layer');
+    if (!cloudContainer) return;
 
+    // 1. Skip rebuild if forecast and wind haven't meaningfully changed
+    const currentCloudState = `${forecastText}-${Math.round(windSpeedMph || 5)}`;
+    if (currentCloudState === lastCloudState && cloudContainer.children.length > 0) {
+        return; 
+    }
+    lastCloudState = currentCloudState;
+
+    // ... keep the rest of your existing updateClouds code below this ...
     const container = document.getElementById('clouds-container');
     if (!container) return;
     
@@ -748,6 +754,12 @@ function startWeatherEffects(forecastText, windSpeedMph) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     
+    const currentEffectState = `${forecastText}-${Math.round(windSpeedMph || 5)}`;
+    if (currentEffectState === lastEffectState && weatherAnimationId) {
+        return;
+    }
+    lastEffectState = currentEffectState;
+
     if (weatherAnimationId) cancelAnimationFrame(weatherAnimationId);
 
     let W = window.innerWidth;
