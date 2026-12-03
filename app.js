@@ -663,20 +663,17 @@ let lastCloudState = "";
 let lastEffectState = "";
 
 function updateClouds(forecastText, windSpeedMph) {
-    const cloudContainer = document.getElementById('cloud-layer');
-    if (!cloudContainer) return;
+    const container = document.getElementById('clouds-container');
+    if (!container) return;
 
     // 1. Skip rebuild if forecast and wind haven't meaningfully changed
     const currentCloudState = `${forecastText}-${Math.round(windSpeedMph || 5)}`;
-    if (currentCloudState === lastCloudState && cloudContainer.children.length > 0) {
+    if (currentCloudState === lastCloudState && container.children.length > 0) {
         return; 
     }
     lastCloudState = currentCloudState;
 
-    // ... keep the rest of your existing updateClouds code below this ...
-    const container = document.getElementById('clouds-container');
-    if (!container) return;
-    
+    const text = (forecastText || "").toLowerCase();
     container.innerHTML = ''; 
     
     let cloudCount = 0;

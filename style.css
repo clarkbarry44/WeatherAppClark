@@ -631,11 +631,48 @@ main > * { flex-shrink: 0; }
 }
 
 /* Apply tints to the wrapper so both normal and canopy clouds get colored */
-body.is-night .cloud-wrapper { filter: brightness(0.3) sepia(0.2) hue-rotate(180deg); }
-body.thunderstorm .cloud-wrapper, body.rain .cloud-wrapper { filter: brightness(0.4) contrast(1.2); }
-body.sunrise .cloud-wrapper { filter: brightness(0.8) sepia(0.4) hue-rotate(-15deg); }
-body.sunset .cloud-wrapper { filter: brightness(0.6) sepia(0.5) hue-rotate(300deg); }
+/* Base daytime clouds: slightly toned down so white text stays readable */
+.cloud-wrapper {
+    filter: brightness(0.92);
+}
 
+/* Overcast & Snow: muted slate gray instead of blinding white */
+body.mostly-cloudy .cloud-wrapper,
+body.cloudy .cloud-wrapper {
+    filter: brightness(0.68) contrast(0.95) saturate(0.8);
+}
+
+body.snow .cloud-wrapper {
+    filter: brightness(0.65) contrast(0.95);
+}
+
+/* Rain & Thunderstorms: heavy, ominous storm gray */
+body.rain .cloud-wrapper {
+    filter: brightness(0.45) contrast(1.15) saturate(0.6);
+}
+
+body.thunderstorm .cloud-wrapper {
+    filter: brightness(0.32) contrast(1.25) saturate(0.5);
+}
+
+/* Sunrise & Sunset: drop brightness first so sepia/saturate actually tints white clouds */
+body.sunrise .cloud-wrapper {
+    filter: brightness(0.68) sepia(0.6) saturate(1.4) hue-rotate(-15deg);
+}
+
+body.sunset .cloud-wrapper {
+    filter: brightness(0.52) sepia(0.65) saturate(1.5) hue-rotate(305deg);
+}
+
+/* Night overrides (placed last so night clouds never brighten during rain/storms) */
+body.is-night .cloud-wrapper {
+    filter: brightness(0.24) sepia(0.25) hue-rotate(185deg);
+}
+
+body.is-night.rain .cloud-wrapper,
+body.is-night.thunderstorm .cloud-wrapper {
+    filter: brightness(0.16) contrast(1.2);
+}
 /* Fog Layer Overlay */
 body.fog::after {
     content: "";
