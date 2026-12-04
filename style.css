@@ -699,14 +699,14 @@ body.fog::after {
 
 #pull-to-refresh {
     position: absolute;
-    top: 0;
+    top: env(safe-area-inset-top); /* Places spinner back below the iPhone notch */
     left: 0;
     width: 100vw;
     height: 60px;
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 5; /* Behind main UI, but above weather background */
+    z-index: 5;
     opacity: 0;
     pointer-events: none;
 }
