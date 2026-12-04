@@ -7,6 +7,8 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: #ffffff;
+    background-color: #15243b;
+    transition: background-color 0.5s ease;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -210,6 +212,29 @@ body.is-night.partly-cloudy #weather-background, body.is-night.mostly-cloudy #we
 body.is-night.rain #weather-background, body.is-night.thunderstorm #weather-background, body.is-night.snow #weather-background {
     background: linear-gradient(180deg, #070b12 0%, #111824 100%);
 }
+
+/* Match body background to the exact top color of each sky gradient so iOS status bar blends seamlessly */
+body.sunny { background-color: #3b98ce; }
+body.mostly-sunny { background-color: #255585; }
+body.partly-cloudy { background-color: #376387; }
+body.mostly-cloudy { background-color: #445868; }
+body.cloudy { background-color: #3e505e; }
+body.rain { background-color: #202d3a; }
+body.thunderstorm { background-color: #0d131a; }
+body.snow { background-color: #6c7c8a; }
+body.sunrise { background-color: #1d2b45; }
+body.sunset { background-color: #4862a6; }
+
+body.is-night.sunny,
+body.is-night.mostly-sunny { background-color: #09101c; }
+
+body.is-night.partly-cloudy,
+body.is-night.mostly-cloudy,
+body.is-night.cloudy { background-color: #0d1520; }
+
+body.is-night.rain,
+body.is-night.thunderstorm,
+body.is-night.snow { background-color: #070b12; }
 
 /* ---------------------------------------------------- */
 /* Celestial Bodies (Sun, Moon, Stars)                  */
