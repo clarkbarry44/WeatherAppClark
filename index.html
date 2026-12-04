@@ -51,6 +51,15 @@
         
         <header>
             <h1 id="location-name">Locating...</h1>
+
+            <div class="location-header">
+                <button id="location-btn" class="location-btn" aria-label="Change location">
+                    <h1 id="location-name">Locating...</h1>
+                    <span class="location-chevron">▾</span>
+                </button>
+                <button id="fav-toggle-btn" class="fav-toggle-btn hidden" aria-label="Save location">☆</button>
+            </div>
+
             <p id="current-temp">--°</p>
             <p id="feels-like">Feels like --°</p>
             <p id="high-low">H:--° L:--°</p>
@@ -190,6 +199,37 @@
         </label>
     </div>
     <!-- TEMPORARY TESTING BUTTON END-->
+
+<!-- Locations Drawer / Modal -->
+    <div id="location-modal" class="location-modal hidden">
+        <div class="location-sheet">
+            <div class="location-sheet-header">
+                <h3>Locations</h3>
+                <button id="close-location-modal" class="close-modal-btn">✕</button>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="location-search-input" placeholder="Search US city or ZIP..." autocomplete="off">
+            </div>
+
+            <!-- Live Search Results (Temporary Lookup) -->
+            <div id="search-results" class="location-list hidden"></div>
+
+            <!-- Pinned Current Location + Saved Favorites -->
+            <div id="saved-locations-section">
+                <div class="location-section-label">Current Location</div>
+                <div id="current-loc-item" class="location-item active-loc">
+                    <span> My Location (GPS)</span>
+                    <span class="loc-badge">Live</span>
+                </div>
+
+                <div class="location-section-label">Favorites</div>
+                <div id="favorites-list" class="location-list">
+                    <div class="empty-favs">No saved locations yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Link to our logic -->
     <script src="app.js?v=4"></script>

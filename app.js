@@ -52,6 +52,20 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// ----------------------------------------------------
+// Location Management (GPS, Favorites & Temp Lookup)
+// ----------------------------------------------------
+let activeLocation = { type: 'gps', name: 'My Location', lat: null, lon: null };
+let savedFavorites = JSON.parse(localStorage.getItem('weatherFavorites') || '[]');
+
+function saveFavoritesToStorage() {
+    localStorage.setItem('weatherFavorites', JSON.stringify(savedFavorites));
+}
+
+function isFavorite(lat, lon) {
+    return savedFavorites.some(f => Math.abs(f.lat - lat) < 0.01 && Math.abs(f.lon - lon) < 0.01);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     if ("geolocation" in navigator) {
         navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError);
@@ -138,11 +152,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function refreshDataSeamlessly() {
-        if ("geolocation" in navigator) {
+        if (activeLocation.type === 'custom' && activeLocation.lat !== null) {
+            fetchWeather({ coords: { latitude: activeLocation.lat, longitude: activeLocation.lon } })
+                .finally(resetPullToRefresh);
+        } else if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(async (pos) => {
-                // Background fetch; UI stays locked until finished
-                await fetchWeather(pos); 
-                resetPullToRefresh(); 
+                await fetchWeather(pos);
+                resetPullToRefresh();
             }, (err) => {
                 handleLocationError(err);
                 resetPullToRefresh();
@@ -887,6 +903,185 @@ function startWeatherEffects(forecastText, windSpeedMph) {
     
     draw();
 }
+
+// ----------------------------------------------------
+// Location Modal, Search & Favorites Controller
+// ----------------------------------------------------
+document.addEventListener("DOMContentLoaded", () => {
+    const locationBtn = document.getElementById('location-btn');
+    const favToggleBtn = document.getElementById('fav-toggle-btn');
+    const modal = document.getElementById('location-modal');
+    const closeBtn = document.getElementById('close-location-modal');
+    const searchInput = document.getElementById('location-search-input');
+    const searchResultsEl = document.getElementById('search-results');
+    const savedSection = document.getElementById('saved-locations-section');
+    const currentLocItem = document.getElementById('current-loc-item');
+    const favoritesListEl = document.getElementById('favorites-list');
+
+    if (!locationBtn || !modal) return;
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        renderFavorites();
+    }
+
+    function closeModal() {
+        modal.classList.add('hidden');
+        searchInput.value = '';
+        searchResultsEl.classList.add('hidden');
+        savedSection.classList.remove('hidden');
+    }
+
+    function updateHeaderStar() {
+        if (activeLocation.type === 'gps') {
+            favToggleBtn.classList.add('hidden');
+        } else {
+            favToggleBtn.classList.remove('hidden');
+            favToggleBtn.textContent = isFavorite(activeLocation.lat, activeLocation.lon) ? '★' : '☆';
+        }
+    }
+
+    function selectLocation(loc) {
+        activeLocation = loc;
+        updateHeaderStar();
+        closeModal();
+        document.getElementById("location-name").innerText = "Loading...";
+
+        if (loc.type === 'gps') {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError);
+            }
+        } else {
+            fetchWeather({ coords: { latitude: loc.lat, longitude: loc.lon } });
+        }
+    }
+
+    function toggleFavorite(loc) {
+        const exists = isFavorite(loc.lat, loc.lon);
+        if (exists) {
+            savedFavorites = savedFavorites.filter(f => !(Math.abs(f.lat - loc.lat) < 0.01 && Math.abs(f.lon - loc.lon) < 0.01));
+        } else {
+            savedFavorites.push({ name: loc.name, lat: loc.lat, lon: loc.lon });
+        }
+        saveFavoritesToStorage();
+        updateHeaderStar();
+        renderFavorites();
+    }
+
+    function renderFavorites() {
+        currentLocItem.classList.toggle('active-loc', activeLocation.type === 'gps');
+
+        if (!savedFavorites.length) {
+            favoritesListEl.innerHTML = '<div class="empty-favs">No saved locations yet.</div>';
+            return;
+        }
+
+        favoritesListEl.innerHTML = '';
+        savedFavorites.forEach(fav => {
+            const isActive = activeLocation.type === 'custom' &&
+                Math.abs(activeLocation.lat - fav.lat) < 0.01 &&
+                Math.abs(activeLocation.lon - fav.lon) < 0.01;
+
+            const row = document.createElement('div');
+            row.className = `location-item ${isActive ? 'active-loc' : ''}`;
+            row.innerHTML = `
+                <span>${fav.name}</span>
+                <div class="loc-actions">
+                    <button class="loc-action-btn remove-fav" aria-label="Remove">✕</button>
+                </div>
+            `;
+
+            row.addEventListener('click', () => {
+                selectLocation({ type: 'custom', name: fav.name, lat: fav.lat, lon: fav.lon });
+            });
+
+            row.querySelector('.remove-fav').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFavorite(fav);
+            });
+
+            favoritesListEl.appendChild(row);
+        });
+    }
+
+    // Event Listeners
+    locationBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    currentLocItem.addEventListener('click', () => {
+        selectLocation({ type: 'gps', name: 'My Location', lat: null, lon: null });
+    });
+
+    favToggleBtn.addEventListener('click', () => {
+        if (activeLocation.type === 'custom') {
+            toggleFavorite(activeLocation);
+        }
+    });
+
+    // Debounced US City / ZIP Search via Open-Meteo Geocoding
+    let searchTimeout;
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        const query = searchInput.value.trim();
+
+        if (query.length < 2) {
+            searchResultsEl.classList.add('hidden');
+            savedSection.classList.remove('hidden');
+            return;
+        }
+
+        searchTimeout = setTimeout(async () => {
+            try {
+                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&countryCode=US`);
+                const data = await res.json();
+                const results = data.results || [];
+
+                savedSection.classList.add('hidden');
+                searchResultsEl.classList.remove('hidden');
+                searchResultsEl.innerHTML = '';
+
+                if (!results.length) {
+                    searchResultsEl.innerHTML = '<div class="empty-favs">No US locations found.</div>';
+                    return;
+                }
+
+                results.forEach(place => {
+                    const label = place.admin1 ? `${place.name}, ${place.admin1}` : place.name;
+                    const favActive = isFavorite(place.latitude, place.longitude);
+
+                    const row = document.createElement('div');
+                    row.className = 'location-item';
+                    row.innerHTML = `
+                        <span>${label}</span>
+                        <div class="loc-actions">
+                            <button class="loc-action-btn star-btn" aria-label="Favorite">${favActive ? '★' : '☆'}</button>
+                        </div>
+                    `;
+
+                    // Tap row for temporary lookup
+                    row.addEventListener('click', () => {
+                        selectLocation({ type: 'custom', name: label, lat: place.latitude, lon: place.longitude });
+                    });
+
+                    // Tap star to save/unsave directly from search
+                    const starBtn = row.querySelector('.star-btn');
+                    starBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleFavorite({ name: label, lat: place.latitude, lon: place.longitude });
+                        starBtn.textContent = isFavorite(place.latitude, place.longitude) ? '★' : '☆';
+                    });
+
+                    searchResultsEl.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Location search failed:", err);
+            }
+        }, 300);
+    });
+});
 
 // ---------------------------------------------------- 
 // TEMPORARY DEBUG CONTROLS

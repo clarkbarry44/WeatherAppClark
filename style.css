@@ -812,3 +812,200 @@ main.dragging {
     font-size: 1.2rem;
     cursor: pointer;
 }
+
+/* ---------------------------------------------------- */
+/* Location Picker & Favorites                          */
+/* ---------------------------------------------------- */
+.location-header {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.location-btn {
+    background: none;
+    border: none;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 4px 8px;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.location-chevron {
+    font-size: 1rem;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+.fav-toggle-btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffda75;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.fav-toggle-btn.hidden {
+    display: none;
+}
+
+/* Modal Backdrop */
+.location-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 10000;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+}
+
+.location-modal.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.location-sheet {
+    width: 100%;
+    max-width: 400px;
+    max-height: 80vh;
+    background: rgba(28, 34, 44, 0.92);
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 22px 22px 0 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    transform: translateY(0);
+    transition: transform 0.25s ease;
+}
+
+.location-modal.hidden .location-sheet {
+    transform: translateY(40px);
+}
+
+.location-sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.location-sheet-header h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.close-modal-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #ffffff;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.search-box input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.location-section-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.6;
+    margin: 8px 0 6px;
+    text-align: left;
+}
+
+.location-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.location-list.hidden {
+    display: none;
+}
+
+.location-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.95rem;
+}
+
+.location-item.active-loc {
+    border-color: rgba(123, 208, 255, 0.6);
+    background: rgba(123, 208, 255, 0.15);
+}
+
+.loc-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(123, 208, 255, 0.25);
+    color: #7bd0ff;
+}
+
+.loc-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.loc-action-btn {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.loc-action-btn.star-btn {
+    color: #ffda75;
+}
+
+.empty-favs {
+    font-size: 0.85rem;
+    opacity: 0.5;
+    padding: 8px 4px;
+    text-align: left;
+}
