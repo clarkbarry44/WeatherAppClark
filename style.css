@@ -7,7 +7,6 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: #ffffff;
-    background-color: #15243b; /* Prevents white flash/bleed around iPhone notch */
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -144,8 +143,12 @@ header {
 
 #weather-background {
     position: fixed;
-    inset: 0;
-    z-index: -1;
+    top: -60px;
+    bottom: -60px;
+    left: 0;
+    right: 0;
+    background-color: #15243b; /* Fallback color only shows before weather loads */
+    z-index: 0; /* Keeps gradient above body canvas, still behind UI (z-index: 10) */
     transition: background 0.5s ease;
 }
 
