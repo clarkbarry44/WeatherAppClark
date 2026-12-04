@@ -66,9 +66,17 @@ function isFavorite(lat, lon) {
     return savedFavorites.some(f => Math.abs(f.lat - lat) < 0.01 && Math.abs(f.lon - lon) < 0.01);
 }
 
+const GPS_OPTIONS = { timeout: 8000, maximumAge: 300000, enableHighAccuracy: false };
+
+function fetchWithTimeout(url, ms = 6000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError);
+        navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError, GPS_OPTIONS);
     } else {
         document.getElementById("location-name").innerText = "Location support needed.";
     }
@@ -162,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }, (err) => {
                 handleLocationError(err);
                 resetPullToRefresh();
-            });
+            }, GPS_OPTIONS); // <-- ADD GPS_OPTIONS HERE
         } else {
             resetPullToRefresh();
         }
@@ -179,8 +187,8 @@ async function fetchWeather(position) {
     const detailedEl = document.getElementById("detailed-forecast");
     
     try {
-        // 1. Get endpoints
-        const pointsResponse = await fetch(`https://api.weather.gov/points/${lat},${lon}`);
+        // 1. UPDATE THIS LINE:
+        const pointsResponse = await fetchWithTimeout(`https://api.weather.gov/points/${lat},${lon}`, 8000);
         if (!pointsResponse.ok) throw new Error("Failed point lookup");
         const pointsData = await pointsResponse.json();
         
@@ -195,21 +203,22 @@ async function fetchWeather(position) {
         tmrw.setDate(tmrw.getDate() + 1);
         const tmrwStr = localDateStr(tmrw);
 
-        const fetchJson = (url) => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
+        // 2. UPDATE THIS LINE:
+        const fetchJson = (url, ms = 6000) =>
+            fetchWithTimeout(url, ms).then(r => (r.ok ? r.json() : null)).catch(() => null);
 
         const astroTodayPromise = fetchJson(`https://api.sunrise-sunset.org/v2?lat=${lat}&lng=${lon}&date=${todayStr}`);
         const astroTomorrowPromise = fetchJson(`https://api.sunrise-sunset.org/v2?lat=${lat}&lng=${lon}&date=${tmrwStr}`);
         const gridPromise = fetchJson(pointsData.properties.forecastGridData); 
         
-        // NEW: Open-Meteo UV and Air Quality fetches
-        // Pull both the exact current UV reading and the daily max
         const uvPromise = fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=uv_index&daily=uv_index_max&timezone=auto`);
         const aqiPromise = fetchJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi`);
 
         loadHourly(pointsData.properties.forecastHourly, astroTodayPromise, astroTomorrowPromise);
 
         const [forecastResponse, stationsData, rawAstroToday, rawAstroTomorrow, gridData, uvData, aqiData] = await Promise.all([
-            fetch(pointsData.properties.forecast),
+            // 3. UPDATE THIS LINE:
+            fetchWithTimeout(pointsData.properties.forecast, 8000),
             fetchJson(pointsData.properties.observationStations),
             astroTodayPromise,
             astroTomorrowPromise,
@@ -452,7 +461,7 @@ async function loadHourly(hourlyUrl, astroTodayPromise, astroTomorrowPromise) {
     try {
         // Await NWS hourly data and Astro data concurrently
         const [response, rawAstroToday, rawAstroTomorrow] = await Promise.all([
-            fetch(hourlyUrl),
+            fetchWithTimeout(hourlyUrl, 8000), // <-- UPDATE THIS LINE
             astroTodayPromise,
             astroTomorrowPromise
         ]);
@@ -949,7 +958,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (loc.type === 'gps') {
             if ("geolocation" in navigator) {
-                navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError);
+                // UPDATE THIS LINE:
+                navigator.geolocation.getCurrentPosition(fetchWeather, handleLocationError, GPS_OPTIONS);
             }
         } else {
             fetchWeather({ coords: { latitude: loc.lat, longitude: loc.lon } });
